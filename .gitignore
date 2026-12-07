@@ -1,0 +1,28 @@
+# Secrets et configuration propre à chaque machine
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dépendances et sorties compilées
+**/vendor/
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Fichiers locaux à ne pas publier
+/.github/modernize/.runtime/
+/DOC-20260807-WA0009.pdf
+
+# Données et artefacts d’exécution locaux
+ged-projet/ged-back/database/database.sqlite
+ged-projet/ged-back/storage/app/private/
+ged-projet/ged-back/storage/app/public/
+ged-projet/ged-back/storage/framework/cache/data/*
+ged-projet/ged-back/storage/framework/sessions/*
+ged-projet/ged-back/storage/framework/views/*
+ged-projet/ged-back/storage/logs/*.log
+ged-projet/ged-back/bootstrap/cache/*.php
+
+# Ancienne maquette conservée localement, hors livraison
+sauvegarde-design-avant/
+

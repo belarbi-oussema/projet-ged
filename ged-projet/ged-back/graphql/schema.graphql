@@ -1,0 +1,249 @@
+"A datetime string with format `Y-m-d H:i:s`."
+scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+scalar Upload @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\Upload")
+
+enum DocumentStatus {
+    active
+    archived
+}
+
+enum SharePermission {
+    view
+    view_download
+}
+
+type User {
+    id: ID!
+    name: String!
+    email: String!
+    role: String!
+    is_active: Boolean!
+    created_at: DateTime
+    documents_count: Int! @count(relation: "documents")
+}
+
+type Category {
+    id: ID!
+    name: String!
+    documents_count: Int! @count(relation: "documents")
+}
+
+type Document {
+    id: ID!
+    title: String!
+    description: String
+    original_name: String!
+    mime: String
+    size: Int!
+    status: DocumentStatus!
+    starred: Boolean!
+    ai_summary: String
+    ai_tags: [String!]
+    ai_mode: String
+    version_number: Int!
+    expires_at: DateTime
+    can_download: Boolean! @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@canDownload")
+    can_manage: Boolean! @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@canManage")
+    created_at: DateTime!
+    category: Category @belongsTo
+    user: User @belongsTo
+}
+
+type DocumentVersion {
+    id: ID!
+    version_number: Int!
+    original_name: String!
+    mime: String
+    size: Int!
+    ai_summary: String
+    ai_tags: [String!]
+    ai_mode: String
+    created_at: DateTime!
+    creator: User @belongsTo
+}
+
+type DocumentShare {
+    id: ID!
+    permission: SharePermission!
+    created_at: DateTime!
+    user: User @belongsTo
+    sharer: User @belongsTo
+}
+
+type UserNotification {
+    id: ID!
+    type: String!
+    message: String!
+    read_at: DateTime
+    created_at: DateTime!
+    document: Document @belongsTo
+}
+
+type AuthPayload {
+    token: String!
+    user: User!
+}
+
+type CountItem {
+    label: String!
+    value: Float!
+}
+
+type Stats {
+    total: Int!
+    active: Int!
+    archived: Int!
+    categories: Int!
+    total_size: Float!
+    starred: Int!
+    ai_analyzed: Int!
+    by_category: [CountItem!]!
+    by_month: [CountItem!]!
+}
+
+type AiAnswer {
+    answer: String!
+    mode: String!
+    sources: [Document!]!
+}
+
+type AdminOverview {
+    users_count: Int!
+    admins_count: Int!
+    documents_count: Int!
+    storage_bytes: Float!
+    ai_analyzed: Int!
+    ai_claude: Int!
+    by_category: [CountItem!]!
+    by_user: [CountItem!]!
+    by_month: [CountItem!]!
+}
+
+type ActivityLog {
+    id: ID!
+    action: String!
+    label: String
+    created_at: DateTime!
+    user: User @belongsTo
+}
+
+type Query {
+    me: User @guard(with: ["sanctum"]) @auth
+
+    stats: Stats! @guard(with: ["sanctum"]) @field(resolver: "App\\GraphQL\\Queries\\Stats")
+
+    categories: [Category!]! @guard(with: ["sanctum"]) @all(model: "Category")
+
+    documents(
+        search: String
+        status: DocumentStatus @eq
+        category_id: ID @eq
+        starred: Boolean @eq
+        date_from: String
+        date_to: String
+        file_type: String
+        visibility: String
+    ): [Document!]!
+        @guard(with: ["sanctum"])
+        @paginate(defaultCount: 10, maxCount: 100, builder: "App\\GraphQL\\Queries\\DocumentsBuilder@build")
+
+    askAssistant(question: String!): AiAnswer!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AiResolvers@ask")
+
+    adminOverview: AdminOverview!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AdminResolvers@overview")
+
+    adminUsers: [User!]!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AdminResolvers@users")
+
+    activityLogs(limit: Int = 40): [ActivityLog!]!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AdminResolvers@activity")
+
+    shareableUsers: [User!]!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@shareableUsers")
+
+    documentShares(document_id: ID!): [DocumentShare!]!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@shares")
+
+    documentVersions(document_id: ID!): [DocumentVersion!]!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@versions")
+
+    userNotifications(unread_only: Boolean = false): [UserNotification!]!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@notifications")
+}
+
+type Mutation {
+    login(email: String!, password: String!): AuthPayload!
+        @field(resolver: "App\\GraphQL\\Mutations\\Login")
+
+    uploadDocument(file: Upload!, title: String!, description: String, category_id: ID, expires_at: String): Document!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\Mutations\\UploadDocument")
+
+    setDocumentStatus(id: ID!, status: DocumentStatus!): Document
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@setStatus")
+
+    toggleStar(id: ID!): Document!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AiResolvers@toggleStar")
+
+    reanalyzeDocument(id: ID!): Document!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AiResolvers@reanalyze")
+
+    deleteDocument(id: ID!): Document
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@deleteDocument")
+
+    uploadDocumentVersion(document_id: ID!, file: Upload!): Document!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@uploadVersion")
+
+    restoreDocumentVersion(document_id: ID!, version_id: ID!): Document!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@restoreVersion")
+
+    shareDocument(document_id: ID!, user_id: ID!, permission: SharePermission!): DocumentShare!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@shareDocument")
+
+    revokeDocumentShare(document_id: ID!, user_id: ID!): Boolean!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@revokeDocumentShare")
+
+    setDocumentExpiry(id: ID!, expires_at: String): Document!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@setExpiry")
+
+    markNotificationRead(id: ID!): UserNotification!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\DocumentFeatureResolvers@markNotificationRead")
+
+    createCategory(name: String! @rules(apply: ["required", "unique:categories,name"])): Category!
+        @guard(with: ["sanctum"])
+        @create
+
+    deleteCategory(id: ID! @whereKey): Category @guard(with: ["sanctum"]) @delete
+
+    createUser(name: String!, email: String!, password: String!, role: String!): User!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AdminResolvers@createUser")
+
+    updateUser(id: ID!, role: String, is_active: Boolean): User!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AdminResolvers@updateUser")
+
+    deleteUser(id: ID!): User!
+        @guard(with: ["sanctum"])
+        @field(resolver: "App\\GraphQL\\AdminResolvers@deleteUser")
+}
