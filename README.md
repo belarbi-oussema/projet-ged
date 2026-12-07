@@ -20,38 +20,45 @@ L’intégration Anthropic est facultative. Si `ANTHROPIC_API_KEY` est configur�
 les contenus pris en charge sont transmis à l’API Anthropic. Ne pas l’activer
 avec des documents confidentiels sans autorisation.
 
-## Installation
+## Installation après clonage ou téléchargement ZIP
 
-Depuis la racine du projet :
+Installer PHP 8.2 ou ultérieur avec `pdo_sqlite`, Composer, Node.js 20 ou
+ultérieur et npm. Ajouter PHP, Composer et Node.js au `PATH`.
+
+Après avoir cloné le dépôt ou extrait le ZIP, ouvrir PowerShell à la racine du
+projet et exécuter :
 
 ```powershell
-cd .\ged-projet\ged-back
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-composer install
-php artisan key:generate
-if (-not (Test-Path .\database\database.sqlite)) {
-    New-Item -ItemType File -Path .\database\database.sqlite | Out-Null
-}
-php artisan migrate --seed
-
-cd ..\ged-front
-npm ci
+.\setup-ged.ps1
 ```
+
+Le script installe les dépendances Laravel et Angular, crée `.env` à partir de
+`.env.example` si nécessaire, génère la clé Laravel, crée la base SQLite et
+applique les migrations avec les données de démonstration.
 
 ## Lancement
 
 Depuis la racine :
 
 ```powershell
-.\start-ged.ps1
+.\lancer-ged.bat
 ```
 
-Le script ouvre trois fenêtres pour Laravel, le planificateur des rappels et
-Angular. Les rappels d’échéance sont synchronisés chaque jour à 08:00 ; laisser
-la fenêtre du planificateur ouverte.
+Le script lance d’abord les tests backend ciblés, puis ouvre trois fenêtres
+pour Laravel, le planificateur des rappels et Angular. Les rappels d’échéance
+sont synchronisés chaque jour à 08:00 ; laisser la fenêtre du planificateur
+ouverte. Pour démarrer les services sans relancer les tests, utiliser
+`.\start-ged.ps1`.
 
-Pour lancer les tests backend avant le démarrage, utiliser `lancer-ged.bat`.
-Le script s’arrête si les tests ciblés échouent.
+Comptes de démonstration créés par le seeder :
+
+| Rôle | Adresse | Mot de passe |
+|---|---|---|
+| Administrateur | `admin@ged.test` | `password` |
+| Utilisateur | `user@ged.test` | `password` |
+
+Ces comptes sont réservés aux essais locaux. Remplacer leurs mots de passe
+avant tout déploiement ou accès partagé.
 
 | Service | Adresse |
 |---|---|
@@ -77,7 +84,7 @@ stage4/
 │   └── ged-front/      Application Angular
 ├── lancer-ged.bat      Tests ciblés puis lancement des services
 ├── start-ged.ps1       Lancement des services
-├── setup-ged.ps1       Initialisation d’une nouvelle copie du projet
+├── setup-ged.ps1       Installation des dépendances après clonage
 └── GUIDE-DEMARRAGE.md  Guide de démonstration
 ```
 

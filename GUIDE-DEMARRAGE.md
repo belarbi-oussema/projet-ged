@@ -1,17 +1,40 @@
-# Guide de démonstration
+# Guide d’installation et de démonstration
+
+## Installer après clonage ou téléchargement ZIP
+
+Installer PHP 8.2 ou ultérieur avec `pdo_sqlite`, Composer, Node.js 20 ou
+ultérieur et npm. Ajouter ces outils au `PATH`.
+
+Depuis PowerShell, à la racine du dossier cloné ou extrait :
+
+```powershell
+.\setup-ged.ps1
+```
+
+Le script installe les dépendances, crée le fichier `.env` si nécessaire,
+prépare la base SQLite et charge les données de démonstration.
 
 ## Démarrer
 
-Depuis la racine :
+Exécuter à la racine :
 
 ```powershell
-.\start-ged.ps1
+.\lancer-ged.bat
 ```
 
-Le script ouvre les terminaux Laravel, planificateur et Angular. Garder les
-trois fenêtres ouvertes pendant la démonstration, puis accéder à
-http://localhost:4200. Les comptes de démonstration sont définis dans
-`ged-projet\ged-back\database\seeders\DatabaseSeeder.php`.
+Les tests backend ciblés sont exécutés avant le démarrage. En cas de succès,
+trois fenêtres s’ouvrent : Laravel, le planificateur et Angular. Garder ces
+fenêtres ouvertes, puis accéder à http://localhost:4200.
+
+Comptes créés par le seeder :
+
+| Rôle | Adresse | Mot de passe |
+|---|---|---|
+| Administrateur | `admin@ged.test` | `password` |
+| Utilisateur | `user@ged.test` | `password` |
+
+Ces comptes sont destinés à une démonstration locale. Ne pas les utiliser sur
+un déploiement partagé ou public.
 
 ## Parcours
 
@@ -26,5 +49,6 @@ charge à un service tiers. Utiliser des documents non confidentiels pour la
 démonstration lorsque cette intégration est activée.
 
 Pour arrêter les services, faire `Ctrl+C` dans chacun des trois terminaux.
-L’installation, les prérequis et les tests sont décrits dans le
+Pour démarrer sans relancer les tests, exécuter `.\start-ged.ps1`. Les détails
+de l’installation et les prérequis sont décrits dans le
 [README principal](./README.md).
